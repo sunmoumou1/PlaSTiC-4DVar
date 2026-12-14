@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="-500 -250 1000 500">
+  <defs>
+    <radialGradient id="halo">
+      <stop stop-color="#fffcdb"/>
+      <stop offset=".1" stop-color="#ffb96a"/>
+      <stop offset=".26" stop-color="#ff9354" stop-opacity=".85"/>
+      <stop offset=".54" stop-color="#f25323" stop-opacity=".3"/>
+      <stop offset="1" stop-color="#b61615" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="light">
+      <stop stop-color="#fff"/>
+      <stop offset=".23" stop-color="#fff"/>
+      <stop offset=".32" stop-color="#fff7de" stop-opacity=".98"/>
+      <stop offset=".52" stop-color="#ffba75" stop-opacity=".7"/>
+      <stop offset="1" stop-color="#ff4522" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="bloom">
+      <stop stop-color="white"/>
+      <stop offset=".25" stop-color="#fff9fc"/>
+      <stop offset=".5" stop-color="#ffd2cc" stop-opacity=".65"/>
+      <stop offset="1" stop-color="#f8439f" stop-opacity="0"/>
+    </radialGradient>
+    <radialGradient id="corona" gradientUnits="userSpaceOnUse" cx="0" cy="0" r="176">
+      <stop stop-color="#ffdbc8"/>
+      <stop offset=".4" stop-color="#ffaf69" stop-opacity=".62"/>
+      <stop offset=".76" stop-color="#ff5b26" stop-opacity=".2"/>
+      <stop offset="1" stop-color="#f83c13" stop-opacity="0"/>
+    </radialGradient>
+    <filter id="soft"><feGaussianBlur stdDeviation="5"/></filter>
+    <path id="rays" d="M0 0 -189 -50 -173 -57Z M0 0 -166 -94 -132 -90Z M0 0 -137 -113 -153 -141Z M0 0 -104 -128 -107 -155Z M0 0 -71 -132 -36 -132Z M0 0 -54 -174 -27 -138Z M0 0 -21 -164 -19 -198Z M0 0 -10 -160 3 -136Z M0 0 23 -160 41 -177Z M0 0 80 -170 96 -164Z M0 0 111 -174 125 -146Z M0 0 158 -155 129 -113Z M0 0 179 -115 165 -87Z M0 0 194 -86 160 -55Z"/>
+  </defs>
+  <ellipse rx="246" ry="212" fill="url(#halo)" opacity=".5"/>
+  <ellipse cx="45" rx="266" ry="83" fill="url(#halo)"/>
+  <g fill="url(#corona)" filter="url(#soft)">
+    <use href="#rays"/>
+    <use href="#rays" transform="rotate(180)"/>
+    <use href="#rays" transform="rotate(-12) scale(.86)"/>
+    <use href="#rays" transform="rotate(198) scale(.77)"/>
+  </g>
+  <ellipse rx="116" ry="109" fill="url(#halo)"/>
+  <ellipse cx="5" cy="-7" rx="156" ry="82" fill="url(#bloom)"/>
+  <ellipse cx="50" rx="216" ry="26" fill="url(#light)" opacity=".5"/>
+  <ellipse rx="130" ry="34" fill="url(#light)"/>
+  <ellipse rx="77" ry="52" fill="url(#light)"/>
+</svg>

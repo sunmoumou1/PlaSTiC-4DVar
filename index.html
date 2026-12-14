@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#080a10">
+  <meta name="description" content="PlaSTiC generates the adjoint for global 4D-Var directly from a physics-based weather model. Explore the approach and results from six months of simulated observations.">
+  <meta property="og:title" content="Automatic adjoints from a differentiable general circulation model enable global 4D-Var assimilation">
+  <meta property="og:description" content="How one model can forecast the weather and trace errors back to the starting conditions.">
+  <meta property="og:type" content="website">
+  <title>Automatic adjoints for global 4D-Var assimilation | PlaSTiC</title>
+  <link rel="icon" href="assets/favicon-32.png" type="image/png" sizes="32x32">
+  <link rel="icon" href="assets/mark.svg?v=2" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="assets/apple-touch-icon.png" sizes="180x180">
+  <link rel="stylesheet" href="styles.css">
+  <script src="flow.js" defer></script>
+</head>
+<body class="on-cover">
+  <a class="skip-link" href="#main">Skip to content</a>
+  <header class="site-header">
+    <a class="brand" href="#paper" aria-label="PlaSTiC 4D-Var home">
+      <img src="assets/mark.svg?v=2" width="36" height="36" alt="">
+      PlaSTiC
+    </a>
+    <button class="menu-toggle" type="button" aria-controls="sections" aria-expanded="false" aria-label="Toggle navigation" hidden>
+      <svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+        <path d="M2 6h20M2 12h20M2 18h13"/>
+      </svg>
+    </button>
+    <nav id="sections" aria-label="Project sections">
+      <a href="#authors">Paper</a>
+      <a href="#motivation">Motivation</a>
+      <a href="#method">Method</a>
+      <a href="#results">Results</a>
+      <a href="#profile">About the author</a>
+    </nav>
+    <a class="request" href="https://arxiv.org/abs/2612.18269v1" target="_blank" rel="noopener">Request paper
+      <svg aria-hidden="true" viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="currentColor" stroke-width="1.5">
+        <path d="M3 13 13 3M3 3h10v10"/>
+      </svg>
+    </a>
+  </header>
+  <nav class="pagination" aria-label="Pages" hidden></nav>
+
+  <main id="main" tabindex="-1">
+    <section id="paper" class="slide cover" aria-labelledby="paper-title">
+      <div class="cover-heading">
+        <h1 id="paper-title">Adjoints from Automatic Differentiation <span><em>enable</em> global 4D-Var</span></h1>
+      </div>
+      <figure class="horizon" aria-label="The differentiable GCM backpropagates the sensitivity of cost J to the initial state x₀, giving the gradient ∇ₓ₀J.">
+        <div class="atmosphere" aria-hidden="true"></div>
+        <div class="pulse" aria-hidden="true"></div>
+        <div class="pulse-label" aria-hidden="true">
+          <span class="gradient">∇<sub><i>x</i><sub>0</sub></sub><i>J</i></span>
+        </div>
+        <div class="endpoint initial">Initial state <i>x<sub>0</sub></i></div>
+        <div class="endpoint cost">Cost function <i>J</i></div>
+        <figcaption>
+          <svg aria-hidden="true" viewBox="0 0 68 18" width="68" height="18" fill="none">
+            <defs>
+              <linearGradient id="backprop-flow" gradientUnits="userSpaceOnUse" x1="2.5" y1="9" x2="66" y2="9">
+                <stop offset="0%" stop-color="#fff8ea"/>
+                <stop offset="20%" stop-color="#ffd5ae"/>
+                <stop offset="55%" stop-color="#ffbb85" stop-opacity=".76"/>
+                <stop offset="85%" stop-color="#e07c48" stop-opacity=".32"/>
+                <stop offset="100%" stop-color="#bb5530" stop-opacity=".06"/>
+              </linearGradient>
+            </defs>
+            <path d="M10 8.15 65.5 8.68Q66.2 9 65.5 9.32L10 9.85Z" fill="url(#backprop-flow)"/>
+            <path d="M2.5 9 13.6 3.5C11.9 6.3 11.2 7.6 10.8 9c.4 1.4 1.1 2.7 2.8 5.5Z" fill="url(#backprop-flow)"/>
+          </svg>
+          <span class="caption-text"><strong>Backpropagation</strong> through the <strong>differentiable GCM</strong></span>
+          <button class="motion-toggle" type="button" aria-label="Pause gradient animation" hidden>
+            <svg aria-hidden="true" width="12" height="12" viewBox="0 0 12 12" fill="currentColor">
+              <path class="pause" d="M2.5 1.5h2.3v9H2.5zm4.7 0h2.3v9H7.2z"/>
+              <path class="play" d="M2.5 1 11 6l-8.5 5z"/>
+            </svg>
+          </button>
+        </figcaption>
+      </figure>
+      <nav class="contents" aria-label="Table of contents">
+        <a href="#authors"><span>Paper information</span></a>
+        <a href="#motivation"><span>The adjoint bottleneck</span></a>
+        <a href="#method"><span>Reforging conventional GCM</span></a>
+        <a href="#figure-1"><span>How automatic differentiation computes the adjoint</span></a>
+        <a href="#results"><span>Results</span></a>
+        <a href="#profile"><span>About the first author</span></a>
+      </nav>
+    </section>
+
+    <section class="slide credits" id="authors" aria-labelledby="authors-title">
+      <div class="byline">
+        <h2 id="authors-title">Automatic adjoints from a differentiable general circulation model enable global 4D-Var assimilation</h2>
+        <ul class="authors" role="list" aria-label="Authors">
+          <li>
+            <span class="author-en">Sencan Sun<sup>1</sup></span>
+            <span class="author-zh" lang="zh-CN">孙森灿</span>
+          </li>
+          <li>
+            <span class="author-en">Hongkai Guo<sup>1</sup></span>
+            <span class="author-zh" lang="zh-CN">郭洪恺</span>
+          </li>
+          <li>
+            <span class="author-en">Wenhao Dong<sup>1</sup></span>
+            <span class="author-zh" lang="zh-CN">董文浩</span>
+          </li>
+          <li>
+            <a href="mailto:yanluan@tsinghua.edu.cn?subject=PlaSTiC%204D-Var%20manuscript%20request">
+              <span class="author-en">Yanluan Lin<sup>1*</sup></span>
+              <span class="author-zh" lang="zh-CN">林岩銮</span>
+            </a>
+          </li>
+        </ul>
+        <p class="affiliation"><sup>1</sup>Ministry of Education Key Laboratory for Earth System Modeling,<br>
+          Department of Earth System Science, Tsinghua University, Beijing 100084, China</p>
+        <p class="correspondence"><sup>*</sup>Corresponding author</p>
+        <a class="corresponding-email" href="mailto:yanluan@tsinghua.edu.cn">yanluan@tsinghua.edu.cn</a>
+      </div>
+      <a class="back" href="#paper">Back to top <span aria-hidden="true">↑</span></a>
+    </section>
+
+    <section class="slide story" id="motivation" aria-labelledby="motivation-title">
+      <h2 id="motivation-title">The adjoint bottleneck</h2>
+      <div class="bottleneck-layout">
+        <div class="evidence" aria-label="Evidence from ECMWF Technical Memorandum 760 on the development effort of tangent linear and adjoint models">
+          <div class="report-stack">
+            <div class="report-sheet" aria-hidden="true">
+              <div class="sheet-lines">
+                <span></span>
+                <span class="sheet-highlight"></span>
+                <span class="sheet-highlight short"></span>
+                <span></span>
+              </div>
+              <span class="lens-focus"></span>
+            </div>
+            <a class="report-cover" href="assets/ECMWF_report.png" target="_blank" rel="noopener"
+              aria-label="Open ECMWF Technical Memorandum 760 cover at full resolution in a new tab">
+              <img src="assets/ECMWF_report.png" width="1226" height="1750" loading="lazy" decoding="async"
+                alt="Cover of ECMWF Technical Memorandum 760: The modelling infrastructure of the Integrated Forecasting System: Recent advances and future challenges, by N.P. Wedi et al., November 2015.">
+            </a>
+          </div>
+          <figure class="magnifier" aria-label="Magnified excerpt from ECMWF Technical Memorandum 760">
+            <svg class="zoom-rays" viewBox="0 0 240 60" preserveAspectRatio="none" aria-hidden="true">
+              <defs>
+                <linearGradient id="lens-beam" x1=".5" y1="0" x2=".5" y2="1">
+                  <stop offset="0%" stop-color="#f47735" stop-opacity=".24"/>
+                  <stop offset="56%" stop-color="#f7b900" stop-opacity=".1"/>
+                  <stop offset="100%" stop-color="#ffffff" stop-opacity=".02"/>
+                </linearGradient>
+              </defs>
+              <polygon points="114,0 126,0 238,60 2,60" fill="url(#lens-beam)"/>
+              <line x1="114" y1="0" x2="2" y2="60" stroke="#8e2f0d" stroke-opacity=".38" stroke-width="1.25" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+              <line x1="126" y1="0" x2="238" y2="60" stroke="#8e2f0d" stroke-opacity=".38" stroke-width="1.25" stroke-dasharray="4 4" vector-effect="non-scaling-stroke"/>
+            </svg>
+            <div class="magnifier-glass">
+              <div class="lens-meta">
+                <span class="lens-source">
+                  <svg class="lens-icon" viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true">
+                    <circle cx="8.7" cy="8.7" r="5.6"/>
+                    <path d="m12.9 12.9 4.6 4.6"/>
+                    <path d="M6.4 7.3a2.8 2.8 0 0 1 2.3-1.4" stroke-width="1.3" opacity=".65"/>
+                  </svg>
+                  ECMWF Tech. Memo. 760
+                </span>
+                <span class="lens-cite">Wedi et al., 2015</span>
+              </div>
+              <blockquote class="lens-quote">
+                <p>“The development of this code (<strong>tangent linear and adjoint model</strong>), especially the SL (Semi-Lagrangian) scheme, took substantial effort amounting to <mark>several person years</mark>.”</p>
+              </blockquote>
+            </div>
+            <svg class="magnifier-handle" viewBox="0 0 64 64" width="58" height="58" aria-hidden="true">
+              <defs>
+                <linearGradient id="handle-ferrule" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#8b9098"/>
+                  <stop offset="45%" stop-color="#e3e6ea"/>
+                  <stop offset="100%" stop-color="#5c616a"/>
+                </linearGradient>
+                <linearGradient id="handle-grip" x1="0" y1="1" x2="1" y2="0">
+                  <stop offset="0%" stop-color="#1b1c1f"/>
+                  <stop offset="38%" stop-color="#3c4048"/>
+                  <stop offset="100%" stop-color="#16181c"/>
+                </linearGradient>
+              </defs>
+              <g transform="rotate(45 8 8)">
+                <rect x="2" y="2.2" width="13" height="11.6" rx="1.5" fill="url(#handle-ferrule)" stroke="#26292e" stroke-width="1"/>
+                <path d="M14 1.2 H55.5 A6.8 6.8 0 0 1 62.3 8 A6.8 6.8 0 0 1 55.5 14.8 H14 Z" fill="url(#handle-grip)" stroke="#141518" stroke-width="1"/>
+                <rect x="14.5" y="1.7" width="3.2" height="12.6" fill="#c76028" opacity=".9"/>
+                <line x1="20" y1="5.2" x2="54" y2="5.2" stroke="#ffffff" stroke-opacity=".26" stroke-width="1.4" stroke-linecap="round"/>
+              </g>
+            </svg>
+          </figure>
+        </div>
+        <figure class="stage target-stage" aria-label="From forecasting to the adjoint">
+          <svg class="target" viewBox="-4 -4 594 594" role="img" aria-labelledby="target-title target-desc">
+            <title id="target-title">What’s at the center of 4D-Var?</title>
+            <desc id="target-desc">Four rings narrow the focus from operational weather forecasting through data assimilation and 4D-Var to the challenge of developing and maintaining an adjoint model.</desc>
+            <!-- The radii and arrow geometry follow the manuscript target. -->
+            <g transform="translate(293 293)">
+              <g class="ring">
+                <circle r="293" fill="#f7b900"/>
+                <text y="-262" fill="#5a2a0a">Operational<tspan x="0" dy="28">weather forecasting</tspan></text>
+              </g>
+              <g class="ring">
+                <circle r="224" fill="#fce1d1"/>
+                <text y="-178" fill="#6e2e10">Data assimilation</text>
+              </g>
+              <g class="ring">
+                <circle r="157" fill="#f47735"/>
+                <text y="-121" font-size="34">4D-Var</text>
+              </g>
+              <g class="ring">
+                <circle r="103" fill="#8e2f0d"/>
+                <text y="2" font-size="23">Development &amp;<tspan x="0" dy="26">maintenance of</tspan><tspan x="0" dy="23">adjoint model</tspan></text>
+              </g>
+            </g>
+            <g transform="translate(332 266) rotate(-25.37)" class="arrow">
+              <g class="pointer">
+                <path d="M0 0 54-23 40-6 420-4V4L40 6 54 23Z" fill="white" stroke="white" stroke-width="7" stroke-linejoin="round"/>
+                <g stroke="white" stroke-width="1.6">
+                  <path fill="#b7141a" d="M354-4 384-25H412L382-4ZM389-4 419-25H447L417-4Z"/>
+                  <path fill="#e62229" d="M354 4 384 25H412L382 4ZM389 4 419 25H447L417 4Z"/>
+                </g>
+                <path fill="#c4181e" d="M35-6 420-4V4L35 6Z"/>
+                <path fill="#b7141a" d="M0 0 54-23 38 0 54 23Z"/>
+                <path fill="#e62229" d="M0 0H420V4L40 6 54 23Z"/>
+              </g>
+            </g>
+          </svg>
+        </figure>
+      </div>
+    </section>
+
+    <section class="slide story method" id="method" aria-labelledby="method-title">
+      <h2 id="method-title">Reforging conventional GCM</h2>
+      <figure class="stage" aria-label="Reforging a conventional GCM into differentiable models with automatically generated adjoints for 4D-Var">
+        <div class="forge">
+          <img src="assets/bronze-sculpture.png" alt="In E. Vuchetich’s Let Us Beat Swords into Plowshares, the hammer represents automatic differentiation, the sword a conventional GCM, and the ploughshare differentiable models with automatically generated adjoints for 4D-Var." width="1074" height="1464">
+          <span class="callout blade">Conventional<br>GCM</span>
+          <span class="callout hammer">Automatic<br>differentiation</span>
+          <span class="callout plough">Differentiable models<br> with automatically<br> generated adjoints for<br> 4D-Var</span>
+        </div>
+      </figure>
+      <p class="credit">Adapted from E. Vuchetich’s <cite>Let Us Beat Swords into Plowshares</cite>.</p>
+    </section>
+
+    <section class="slide diagram" id="figure-1" data-section="method" aria-labelledby="figure-title">
+      <h2 id="figure-title">How automatic differentiation computes the adjoint</h2>
+      <a class="stage" href="assets/fig1.png" target="_blank" rel="noopener" aria-label="Open Figure 1 at full resolution in a new tab">
+        <img src="assets/fig1.png" width="4734" height="3624" loading="lazy" decoding="async"
+          alt="The top panel shows the 4D-Var cost and its gradients over the assimilation window. The lower panel expands one time step through the dynamical core, flux and diffusion, radiation, convection, land, and ocean and ice. Automatic differentiation visits these processes in reverse order.">
+      </a>
+      <div class="controls">
+        <a class="full-size" href="assets/fig1.png" target="_blank" rel="noopener">
+          Open full size
+          <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+            <path d="M9 5H5v14h14v-4M12 12 20 4m-8 0h8v8"/>
+          </svg>
+        </a>
+        <details class="notes">
+          <summary>Caption</summary>
+          <div class="note-body">
+            <p class="context"><strong>Automatic differentiation of PlaSTiC for 4D-Var data assimilation.</strong> Top: over each assimilation window, the forward integration <span class="math-cal">ℳ</span> advances the initial state <span class="math"><b>x</b><sub>0</sub></span> across successive observation times to evaluate the background and observation cost terms (<span class="math"><i>J</i></span>). Calling reverse-mode automatic differentiation (<code>J.backward()</code>) propagates observation sensitivities backward through the model steps as the adjoint <span class="math"><b>M</b><sup>⊤</sup></span>, yielding the initial-state gradient <span class="math">∇<sub><b>x</b><sub>0</sub></sub>&#8202;<i>J</i></span> for optimization. Bottom: within one time step, forward states and reverse gradients flow through six explicit differentiable modules.</p>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="slide results-overview" id="results" aria-labelledby="results-title">
+      <div class="overview-content">
+        <h2 id="results-title">Results</h2>
+        <ol class="overview-list" role="list">
+          <li>
+            <h3>PlaSTiC</h3>
+            <p>We developed a differentiable general circulation model (GCM).</p>
+          </li>
+          <li>
+            <h3>Global 4D-Var</h3>
+            <p>We computed the gradient <span class="math grad-term">∇<sub><b>x</b><sub>0</sub></sub>&#8202;<i>J</i></span> by automatic differentiation and used it to assimilate six months of simulated observations.</p>
+          </li>
+        </ol>
+        <a class="results-link" href="#assimilation">View figures 2–6
+          <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true">
+            <path d="M10 2v15m-6-6 6 6 6-6"/>
+          </svg>
+        </a>
+      </div>
+    </section>
+
+    <section class="slide" id="assimilation" data-section="results" aria-labelledby="assimilation-title">
+      <div class="assimilation-head">
+        <h2 id="assimilation-title">Superior accuracy and stability of assimilation system</h2>
+        <p class="gallery-hint" id="assimilation-hint">
+          <svg viewBox="0 0 20 20" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="8.8" cy="8.8" r="5.5"/>
+            <path d="m13 13 4.2 4.2M8.8 6.4v4.8M6.4 8.8h4.8"/>
+          </svg>
+          <span>Click any figure to enlarge and read its caption</span>
+        </p>
+      </div>
+      <div class="figure-gallery" aria-describedby="assimilation-hint">
+        <div class="gallery-item">
+          <a class="figure-card" href="assets/figures/fig2.png" aria-haspopup="dialog" aria-controls="figure-viewer">
+            <img src="assets/figures/fig2-thumb.webp" width="720" height="778" alt="" loading="lazy" decoding="async">
+            <span class="figure-number">Figure 2</span>
+            <span class="card-title">4D-Var optimization</span>
+          </a>
+          <template>
+            <div class="figure-viewport">
+              <button class="figure-zoom" type="button" aria-label="Zoom in">
+                <img src="assets/figures/fig2.webp" width="2240" height="2420" alt="The 25 optimization steps for wind speed, temperature, sea-level pressure and water vapour, with global maps and regional trajectories.">
+              </button>
+            </div>
+            <figcaption tabindex="0">
+              <p>
+                <strong>Automatic differentiation gradients drive 4D-Var optimization toward the reference truth.</strong>
+                Trajectories of the 25 accepted L-BFGS iterates in Cycle 1 (00–06 UTC), each integrated to window end (06 UTC), for 250-hPa wind speed (<b>a</b>–<b>c</b>), 850-hPa temperature (<b>d</b>–<b>f</b>), MSLP (<b>g</b>–<b>i</b>) and TCWV (<b>j</b>–<b>l</b>). Open circles, background (iteration 0); green circles, final iterate (iteration 25); red stars with dashed crosshairs, reference truth; colour, iteration index.
+                <b>a</b>, <b>d</b>, <b>g</b>, <b>j</b>, Global area-weighted centred RMSE versus mean bias.
+                <b>b</b>, <b>e</b>, <b>h</b>, <b>k</b>, Final-iterate global fields; boxes mark the regions shown in the right column; grey masks cells below model terrain at 850 hPa (<b>e</b>) or with terrain above 500 m (<b>h</b>).
+                <b>c</b>, <b>f</b>, <b>i</b>, <b>l</b>, Regional synoptic trajectories (defined in Methods): jet-axis latitude versus mean 250-hPa wind speed for the North Atlantic jet (<b>c</b>), mean 850-hPa thermal gradient versus mean temperature for the Tasman Sea (<b>f</b>), cyclone depth versus minimum MSLP for the South Indian Ocean low (<b>i</b>), and mean TCWV gradient versus mean TCWV for eastern China (<b>l</b>).
+              </p>
+            </figcaption>
+          </template>
+        </div>
+        <div class="gallery-item">
+          <a class="figure-card" href="assets/figures/fig3.png" aria-haspopup="dialog" aria-controls="figure-viewer">
+            <img src="assets/figures/fig3-thumb.webp" width="720" height="686" alt="" loading="lazy" decoding="async">
+            <span class="figure-number">Figure 3</span>
+            <span class="card-title">Errors over 736 cycles</span>
+          </a>
+          <template>
+            <div class="figure-viewport">
+              <button class="figure-zoom" type="button" aria-label="Zoom in">
+                <img src="assets/figures/fig3.webp" width="2240" height="2132" alt="Time series of RMSE and bias for four runs, comparing atmospheric fields at 500 hPa, 850 hPa and near the surface.">
+              </button>
+            </div>
+            <figcaption tabindex="0">
+              <p>
+                <strong>Assimilation errors across the whole cycling experiment.</strong>
+                Area-weighted root-mean-square error (RMSE) and signed bias relative to the reference truth are shown across the 736 six-hour assimilation windows (184 days) for the free run, 3D-FGAT, 4D-LETKF and 4D-Var at 500 and 850 hPa and for surface and near-surface atmospheric fields (surface pressure, and lowest-model-level temperature, wind speed and specific humidity). Pressure-level scores use the above-ground grid cells common to all methods. Additional upper-tropospheric, column-integrated and non-atmospheric (ocean, sea-ice and land) variables are shown in Supplementary Fig. 17.
+                Animated GIFs of the individual variables are available at <a href="https://drive.google.com/file/d/1giipRnFX9V28Nrfx4A2IaWmzMT-yCVvE/view?usp=sharing" target="_blank" rel="noopener">Google Drive</a>.
+              </p>
+            </figcaption>
+          </template>
+        </div>
+        <div class="gallery-item">
+          <a class="figure-card" href="assets/figures/fig4.png" aria-haspopup="dialog" aria-controls="figure-viewer">
+            <img src="assets/figures/fig4-thumb.webp" width="720" height="697" alt="" loading="lazy" decoding="async">
+            <span class="figure-number">Figure 4</span>
+            <span class="card-title">A North Pacific atmospheric river</span>
+          </a>
+          <template>
+            <div class="figure-viewport">
+              <button class="figure-zoom" type="button" aria-label="Zoom in">
+                <img src="assets/figures/fig4.webp" width="2240" height="2168" alt="Maps of moisture transport at three stages of the atmospheric river, with cross-river profiles and changes in peak intensity.">
+              </button>
+            </div>
+            <figcaption tabindex="0">
+              <p>
+                <strong>Reconstruction of a North Pacific atmospheric river.</strong>
+                <b>a</b>, Integrated vapour transport (IVT, shading), mean sea-level pressure (MSLP, contours every 8 hPa) and low-level (<i>σ</i> ≈ 0.85) winds (arrows) across intensifying, peak-intensity and eastward-surge stages for reference truth, 4D-Var, 3D-FGAT and 4D-LETKF. Dashed lines mark 178° E, the centre of the longitude band used in <b>b</b>.
+                <b>b</b>, Cross-river IVT profiles at 00 UTC on 29 August. For each experiment and at each model latitude within 30°–56° N, the profile gives the arithmetic mean of IVT across the six grid longitudes within 176°–180° E.
+                <b>c</b>, Peak IVT sampled every 6 h from 06 UTC on 28 August to 00 UTC on 31 August. At the first time, the reference core is the grid point with the highest IVT in the reference truth within 36°–46° N and 158°–172° E. At subsequent times, the search for the reference maximum extends 5° south, 6° north, 4° west and 11° east of the previous reference core. Each curve gives its experiment's maximum grid-point IVT in a common box centred on the current reference core (±6° in latitude and ±8° in longitude).
+              </p>
+            </figcaption>
+          </template>
+        </div>
+        <div class="gallery-item">
+          <a class="figure-card" href="assets/figures/fig5.png" aria-haspopup="dialog" aria-controls="figure-viewer">
+            <img src="assets/figures/fig5-thumb.webp" width="720" height="799" alt="" loading="lazy" decoding="async">
+            <span class="figure-number">Figure 5</span>
+            <span class="card-title">Tracing a single observation</span>
+          </a>
+          <template>
+            <div class="figure-viewport">
+              <button class="figure-zoom" type="button" aria-label="Zoom in">
+                <img src="assets/figures/fig5.webp" width="2240" height="2485" alt="A 1 K temperature observation and its upstream effects in a North Pacific jet and a Southern Ocean cyclone.">
+              </button>
+            </div>
+            <figcaption tabindex="0">
+              <p>
+                <strong>Window-end observation information is propagated upstream into flow-dependent initial increments.</strong>
+                Separate single-observation experiments for a North Pacific jet (<b>a</b>–<b>c</b>) and a Southern Ocean cyclone (<b>d</b>–<b>f</b>) assimilate a temperature observation 1 K warmer than the background at the end of a 6-h window (crosses). Panels show the background wind at 0 h (with mean sea-level pressure contours in <b>d</b>; <b>a</b>, <b>d</b>), the diagnosed initial-state temperature increment at 0 h (<b>b</b>, <b>e</b>) and the resulting 6-h nonlinear temperature difference between forecasts initialized with and without that increment (<b>c</b>, <b>f</b>).
+              </p>
+            </figcaption>
+          </template>
+        </div>
+        <div class="gallery-item">
+          <a class="figure-card" href="assets/figures/fig6.png" aria-haspopup="dialog" aria-controls="figure-viewer">
+            <img src="assets/figures/fig6-thumb.webp" width="720" height="738" alt="" loading="lazy" decoding="async">
+            <span class="figure-number">Figure 6</span>
+            <span class="card-title">Five-day forecast skill</span>
+          </a>
+          <template>
+            <div class="figure-viewport">
+              <button class="figure-zoom" type="button" aria-label="Zoom in">
+                <img src="assets/figures/fig6.webp" width="2240" height="2294" alt="Global 500-hPa height errors through day five and a map of day-three error reductions relative to 4D-LETKF.">
+              </button>
+            </div>
+            <figcaption tabindex="0">
+              <p>
+                <strong>Medium-range forecast skill initialized from assimilated analyses.</strong>
+                <b>a</b>, Global 500-hPa geopotential height (<i>Z</i><sub>500</sub>) RMSE for T170/L37 forecasts over 0–5 days. Lines show pooled RMSE and shading spans the 10th–90th percentiles across 20 origins for the three assimilation methods. Arrows mark the lead-time gains for 4D-Var at the Day-3 (+72 h) error levels of 4D-LETKF (+18 h) and 3D-FGAT (+38 h).
+                <b>b</b>, Day-3 map of grid-point pooled RMSE differences. Blue indicates lower 4D-Var error, and the global pooled RMSE was 6.7 m (17.1%) lower; left-hand annotations report the corresponding band-pooled reductions for 30°–80° N, 30° S–30° N and 30°–80° S.
+              </p>
+            </figcaption>
+          </template>
+        </div>
+      </div>
+      <button class="show-findings" type="button" aria-haspopup="dialog" aria-controls="findings-viewer" hidden>
+        <svg width="18" height="18" viewBox="0 0 20 20" stroke="currentColor" stroke-width="2.5" fill="none" aria-hidden="true">
+          <path d="M4 17v-6m6 6V3m6 14V7"/>
+        </svg>
+        Key findings
+      </button>
+    </section>
+
+    <section class="slide profile" id="profile" aria-labelledby="profile-title">
+      <img class="portrait" src="assets/fuzhou.JPG" width="1536" height="2304" loading="lazy"
+        alt="Sencan Sun at a photography exhibition in Fuzhou">
+      <div class="profile-copy">
+        <h2 id="profile-title">Sencan Sun <span lang="zh-CN">孙森灿</span></h2>
+        <p class="degree">
+          PhD student in Atmospheric Science
+          <span class="profile-zh" lang="zh-CN">大气科学博士研究生</span>
+        </p>
+        <p class="school">
+          Department of Earth System Science<br>Tsinghua University
+          <span class="profile-zh" lang="zh-CN">清华大学地球系统科学系</span>
+        </p>
+        <blockquote class="interests">
+          <p>AI can strengthen every stage of the operational forecasting pipeline to give humans better insight into the future. <strong class="goal">That’s my goal!</strong></p>
+        </blockquote>
+        <a class="homepage" href="https://sunmoumou1.github.io/" target="_blank" rel="noopener">
+          Visit my personal website
+          <svg aria-hidden="true" viewBox="0 0 16 16" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.5">
+            <path d="M3 13 13 3M3 3h10v10"/>
+          </svg>
+        </a>
+      </div>
+    </section>
+  </main>
+
+  <dialog id="figure-viewer" class="viewer" aria-labelledby="viewer-title">
+    <header class="viewer-bar">
+      <button type="button" class="previous-figure" aria-label="Previous figure">
+        <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true">
+          <path d="m15 5-7 7 7 7"/>
+        </svg>
+      </button>
+      <h2 id="viewer-title" aria-live="polite"></h2>
+      <button type="button" class="next-figure" aria-label="Next figure">
+        <svg width="20" height="20" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true">
+          <path d="m9 5 7 7-7 7"/>
+        </svg>
+      </button>
+      <a class="original-figure" target="_blank" rel="noopener">Original PNG <span aria-hidden="true">↗</span></a>
+      <button type="button" class="close-viewer" aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true">
+          <path d="m5 5 14 14M19 5 5 19"/>
+        </svg>
+      </button>
+    </header>
+    <figure class="expanded-figure"></figure>
+  </dialog>
+
+  <dialog id="findings-viewer" class="viewer" aria-labelledby="findings-title">
+    <header class="viewer-bar">
+      <h2 id="findings-title">Key findings</h2>
+      <button type="button" class="close-viewer" aria-label="Close">
+        <svg width="22" height="22" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" fill="none" aria-hidden="true">
+          <path d="m5 5 14 14M19 5 5 19"/>
+        </svg>
+      </button>
+    </header>
+    <div class="findings-content" tabindex="0">
+      <figure class="chart" aria-labelledby="chart-title">
+        <figcaption id="chart-title">Reduction in window-end analysis RMSE</figcaption>
+        <div class="legend" aria-hidden="true"><span>vs. 4D-LETKF</span><span>vs. 3D-FGAT</span></div>
+        <table>
+          <thead class="visually-hidden"><tr><th>Variable</th><th>vs. 4D-LETKF</th><th>vs. 3D-FGAT</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">Temperature</th><td style="--value:15.2">15.2%</td><td style="--value:27.9">27.9%</td></tr>
+            <tr><th scope="row">Wind</th><td style="--value:13.9">13.9%</td><td style="--value:26.8">26.8%</td></tr>
+            <tr><th scope="row">Specific humidity</th><td style="--value:9.1">9.1%</td><td style="--value:2.9">2.9%</td></tr>
+            <tr><th scope="row">Surface pressure</th><td style="--value:14.0">14.0%</td><td style="--value:55.1">55.1%</td></tr>
+          </tbody>
+        </table>
+      </figure>
+      <ol class="findings">
+        <li>Pass Taylor test and inner-product consistency test!</li>
+        <li>Superior accuracy and stability of 6-months assimilation experiment!</li>
+        <li>Two lightweight modifications suppress exploding gradients while leaving the forward physics unchanged, offering a generalizable recipe for differentiating other numerical simulators.</li>
+      </ol>
+    </div>
+  </dialog>
+</body>
+</html>
